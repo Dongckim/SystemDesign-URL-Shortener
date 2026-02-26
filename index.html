@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>URL Shortener</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #0f172a;
+      --card: #111827;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --ok: #10b981;
+      --err: #ef4444;
+      --input: #1f2937;
+      --border: #374151;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f3f4f6;
+        --card: #ffffff;
+        --text: #111827;
+        --muted: #6b7280;
+        --input: #ffffff;
+        --border: #d1d5db;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .card {
+      width: 100%;
+      max-width: 640px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    }
+    h1 { margin: 0 0 8px; font-size: 1.5rem; }
+    p { margin: 0 0 20px; color: var(--muted); }
+    form { display: grid; gap: 12px; }
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--input);
+      color: var(--text);
+      font-size: 1rem;
+    }
+    button {
+      border: 0;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: white;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.65; cursor: not-allowed; }
+    .result, .error {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 10px;
+      display: none;
+      word-break: break-all;
+    }
+    .result { background: rgba(16, 185, 129, 0.12); border: 1px solid var(--ok); }
+    .error { background: rgba(239, 68, 68, 0.12); border: 1px solid var(--err); }
+    .result a { color: var(--ok); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>URL Shortener</h1>
+    <p>긴 URL을 입력하면 짧은 링크를 생성합니다.</p>
+    <form id="shorten-form">
+      <input
+        id="long-url"
+        type="url"
+        placeholder="https://example.com/very/long/path"
+        required
+      />
+      <button id="submit-btn" type="submit">단축 링크 만들기</button>
+    </form>
+    <div id="result" class="result"></div>
+    <div id="error" class="error"></div>
+  </main>
+
+  <script>
+    const form = document.getElementById("shorten-form");
+    const input = document.getElementById("long-url");
+    const submitBtn = document.getElementById("submit-btn");
+    const resultBox = document.getElementById("result");
+    const errorBox = document.getElementById("error");
+
+    function showError(message) {
+      resultBox.style.display = "none";
+      errorBox.textContent = message;
+      errorBox.style.display = "block";
+    }
+
+    function showResult(shortUrl) {
+      errorBox.style.display = "none";
+      resultBox.innerHTML = `생성 완료: <a href="${shortUrl}" target="_blank" rel="noreferrer">${shortUrl}</a>`;
+      resultBox.style.display = "block";
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const longUrl = input.value.trim();
+      if (!longUrl) return;
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "생성 중...";
+
+      try {
+        const response = await fetch(`/shorten?url=${encodeURIComponent(longUrl)}`, {
+          method: "POST",
+        });
+
+        if (!response.ok) {
+          const text = await response.text();
+          throw new Error(text || "요청 실패");
+        }
+
+        const data = await response.json();
+        showResult(data.short_url);
+      } catch (err) {
+        showError(`에러: ${err.message}`);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "단축 링크 만들기";
+      }
+    });
+  </script>
+</body>
+</html>
